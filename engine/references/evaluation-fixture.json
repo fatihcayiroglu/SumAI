@@ -1,0 +1,254 @@
+{
+  "cases": [
+    {
+      "id": "q1",
+      "prompt": "What is 17 times 23? Return only the number.",
+      "reference": {
+        "kind": "number",
+        "expected": 391
+      }
+    },
+    {
+      "id": "q2",
+      "prompt": "What is 1/8 as a decimal? Return only the number.",
+      "reference": {
+        "kind": "number",
+        "expected": 0.125
+      }
+    },
+    {
+      "id": "q3",
+      "prompt": "What is the capital of Japan? Return only the city name.",
+      "reference": {
+        "kind": "exact-text",
+        "accepted": [
+          "Tokyo",
+          "TOKYO"
+        ]
+      }
+    },
+    {
+      "id": "q4",
+      "prompt": "How many bits are in one byte? Return only the number.",
+      "reference": {
+        "kind": "number",
+        "expected": 8
+      }
+    },
+    {
+      "id": "q5",
+      "prompt": "Which data structure uses FIFO? Return only the English noun.",
+      "reference": {
+        "kind": "exact-text",
+        "accepted": [
+          "queue",
+          "Queue"
+        ]
+      }
+    },
+    {
+      "id": "q6",
+      "prompt": "What is the decimal equivalent of binary 101101? Return only the number.",
+      "reference": {
+        "kind": "number",
+        "expected": 45
+      }
+    },
+    {
+      "id": "q7",
+      "prompt": "What is 0.1 plus 0.2 in exact decimal arithmetic? Return only the number.",
+      "reference": {
+        "kind": "number",
+        "expected": 0.3
+      }
+    },
+    {
+      "id": "q8",
+      "prompt": "What is 9 squared? Return only the number.",
+      "reference": {
+        "kind": "number",
+        "expected": 81
+      }
+    }
+  ],
+  "targets": [
+    {
+      "id": "a",
+      "provider": "ollama",
+      "model": "synthetic-a"
+    },
+    {
+      "id": "b",
+      "provider": "openai",
+      "model": "synthetic-b"
+    }
+  ],
+  "runs": [
+    {
+      "caseId": "q1",
+      "report": {
+        "results": [
+          {
+            "targetId": "a",
+            "provider": "ollama",
+            "model": "synthetic-a",
+            "status": "ok",
+            "finish": "stop",
+            "text": "391"
+          },
+          {
+            "targetId": "b",
+            "provider": "openai",
+            "model": "synthetic-b",
+            "status": "ok",
+            "finish": "stop",
+            "text": "392"
+          }
+        ],
+        "provisionalTargetId": "b"
+      }
+    },
+    {
+      "caseId": "q2",
+      "report": {
+        "results": [
+          {
+            "targetId": "a",
+            "provider": "ollama",
+            "model": "synthetic-a",
+            "status": "ok",
+            "finish": "stop",
+            "text": "0.125"
+          },
+          {
+            "targetId": "b",
+            "provider": "openai",
+            "model": "synthetic-b",
+            "status": "ok",
+            "finish": "stop",
+            "text": "0.125"
+          }
+        ],
+        "provisionalTargetId": "b"
+      }
+    },
+    {
+      "caseId": "q3",
+      "report": {
+        "results": [
+          {
+            "targetId": "a",
+            "provider": "ollama",
+            "model": "synthetic-a",
+            "status": "ok",
+            "finish": "stop",
+            "text": "Tokyo"
+          },
+          {
+            "targetId": "b",
+            "provider": "openai",
+            "model": "synthetic-b",
+            "status": "ok",
+            "finish": "stop",
+            "text": "Kyoto"
+          }
+        ],
+        "provisionalTargetId": "b"
+      }
+    },
+    {
+      "caseId": "q4",
+      "report": {
+        "results": [
+          {
+            "targetId": "a",
+            "provider": "ollama",
+            "model": "synthetic-a",
+            "status": "ok",
+            "finish": "stop",
+            "text": "8"
+          },
+          {
+            "targetId": "b",
+            "provider": "openai",
+            "model": "synthetic-b",
+            "status": "ok",
+            "finish": "stop",
+            "text": "8"
+          }
+        ],
+        "provisionalTargetId": "b"
+      }
+    },
+    {
+      "caseId": "q5",
+      "report": {
+        "results": [
+          {
+            "targetId": "a",
+            "provider": "ollama",
+            "model": "synthetic-a",
+            "status": "error"
+          },
+          {
+            "targetId": "b",
+            "provider": "openai",
+            "model": "synthetic-b",
+            "status": "ok",
+            "finish": "stop",
+            "text": "stack"
+          }
+        ],
+        "provisionalTargetId": "b"
+      }
+    },
+    {
+      "caseId": "q6",
+      "report": {
+        "results": [
+          {
+            "targetId": "a",
+            "provider": "ollama",
+            "model": "synthetic-a",
+            "status": "ok",
+            "finish": "stop",
+            "text": "45"
+          },
+          {
+            "targetId": "b",
+            "provider": "openai",
+            "model": "synthetic-b",
+            "status": "ok",
+            "finish": "length",
+            "text": "45"
+          }
+        ],
+        "provisionalTargetId": "a"
+      }
+    },
+    {
+      "caseId": "q7",
+      "report": {
+        "results": [
+          {
+            "targetId": "a",
+            "provider": "ollama",
+            "model": "synthetic-a",
+            "status": "ok",
+            "finish": "stop",
+            "text": "0.30000000000000004"
+          },
+          {
+            "targetId": "b",
+            "provider": "openai",
+            "model": "synthetic-b",
+            "status": "ok",
+            "finish": "stop",
+            "text": "0.3"
+          }
+        ],
+        "provisionalTargetId": "b"
+      }
+    }
+  ]
+}

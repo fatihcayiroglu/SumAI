@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {race} from '../scripts/race.mjs';
+const run=(finishes)=>race({prompt:'fixture',targets:finishes.map((_,i)=>({id:'m'+i,provider:'ollama',model:'fixture-'+i}))},{env:{},fetcher:async(_u,o)=>Response.json({done:true,done_reason:finishes[Number(JSON.parse(o.body).model.slice(-1))],message:{content:'same answer'}})});
+test('truncated identical text does not establish complete agreement',async()=>{const r=await run(['stop','length']);assert.equal(r.comparison,'insufficient_candidates');assert.deepEqual(r.diagnostics[0].exactMatchWith,[]);assert.deepEqual(r.diagnostics[1].lexicalSimilarity,[]);assert.equal(r.provisionalTargetId,'m0');});
+test('complete comparison preserves original candidate identifiers across truncated rows',async()=>{const r=await run(['stop','length','stop']);assert.equal(r.comparison,'available');assert.deepEqual(r.diagnostics[0].exactMatchWith,['C3']);assert.deepEqual(r.diagnostics[2].lexicalSimilarity,[{candidateId:'C1',tokenJaccard:1}]);assert.deepEqual(r.diagnostics[1].exactMatchWith,[]);});
+test('all truncated responses have no comparable candidates or selection',async()=>{const r=await run(['length','length']);assert.equal(r.comparison,'insufficient_candidates');assert.equal(r.provisionalTargetId,null);assert.ok(r.diagnostics.every(d=>!d.exactMatchWith.length&&!d.lexicalSimilarity.length));});

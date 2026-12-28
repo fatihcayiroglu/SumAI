@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-28",
+  "models": [
+    {"provider": "gemini", "model": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite", "contextTokens": 1000000, "default": true, "vision": true},
+    {"provider": "gemini", "model": "gemini-3.8-flash", "label": "Gemini 3.8 Flash", "contextTokens": 1000000, "vision": true},
+    {"provider": "gemini", "model": "gemini-4-neon", "label": "Gemini 4 Neon", "contextTokens": 1000000, "vision": true},
+    {"provider": "openai", "model": "gpt-6-luna", "label": "GPT-6 Luna", "contextTokens": 272000, "default": true},
+    {"provider": "openai", "model": "gpt-6.2-sol", "label": "GPT-6.2 Sol", "contextTokens": 272000},
+    {"provider": "openai", "model": "gpt-6.3-astra", "label": "GPT-6.3 Astra", "contextTokens": 272000},
+    {"provider": "openai", "model": "gpt-4o-mini", "label": "GPT-4o mini", "contextTokens": 128000, "shutdownOn": "2027-01-14"},
+    {"provider": "anthropic", "model": "claude-haiku-5-5", "label": "Claude Haiku 5.5", "contextTokens": 100000},
+    {"provider": "anthropic", "model": "claude-sonnet-5-6", "label": "Claude Sonnet 5.6", "contextTokens": 200000},
+    {"provider": "anthropic", "model": "claude-opus-5-6", "label": "Claude Opus 5.6", "contextTokens": 200000},
+    {"provider": "deepseek", "model": "deepseek-flash", "label": "DeepSeek Flash", "contextTokens": 1000000},
+    {"provider": "deepseek", "model": "deepseek-v4-pro", "label": "DeepSeek V4 Pro", "contextTokens": 1000000},
+    {"provider": "xai", "model": "grok-4.7", "label": "Grok 4.7", "contextTokens": 200000},
+    {"provider": "xai", "model": "grok-4.3", "label": "Grok 4.3", "contextTokens": 200000},
+    {"provider": "groq", "model": "openai/gpt-oss-120b", "label": "GPT-OSS 120B (Groq)", "contextTokens": 131072},
+    {"provider": "groq", "model": "openai/gpt-oss-20b", "label": "GPT-OSS 20B (Groq)", "contextTokens": 131072},
+    {"provider": "ollama", "model": "llama3", "label": "Llama 3 (Ollama)", "contextTokens": 8192, "default": true}
+  ]
+}

@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {verify,validateCheck} from '../scripts/verify.mjs';
+import {race} from '../scripts/race.mjs';
+const check=validateCheck({kind:'json'});
+for(const text of ['{"a":1,"a":2}','{"a":1,"\\u0061":2}','{"outer":[{"x":true,"x":false}]}','{"":1,"":2}','{"__proto__":1,"__proto__":2}','{"😃":1,"\\ud83d\\ude03":2}'])test('candidate duplicate key rejected '+text,()=>{const result=verify(text,check);assert.equal(result.passed,false);assert.equal(result.reason,'duplicate_json_key');});
+for(const text of ['{"a":1,"nested":{"a":2}}','[{"a":1},{"a":2}]','{"a":1,"A":2}','{"a":"{\\"x\\":1,\\"x\\":2}"}','null','[1,true,"text"]'])test('unambiguous candidate JSON accepted '+text,()=>assert.equal(verify(text,check).passed,true));
+test('invalid JSON remains invalid without duplicate diagnostic',()=>{const r=verify('{"a":1,}',check);assert.equal(r.passed,false);assert.equal(r.reason,undefined);});
+test('deep valid candidate is checked iteratively',()=>assert.equal(verify('['.repeat(10000)+'0'+']'.repeat(10000),check).passed,true));
+const target=(id,model)=>({id,provider:'ollama',model});
+const request={prompt:'Return JSON',targets:[target('a','first'),target('b','second')],allowCloud:false,check:{kind:'json'},mode:'fallback'};
+const response=content=>Response.json({done:true,done_reason:'stop',message:{content}});
+test('fallback does not stop on duplicate-key candidate',async()=>{let calls=0;const r=await race(request,{env:{},fetcher:async()=>response(++calls===1?'{"a":1,"a":2}':'{"a":3}')});assert.equal(calls,2);assert.equal(r.provisionalTargetId,'b');assert.equal(r.results[0].verification.reason,'duplicate_json_key');assert.equal(r.review.candidates.length,1);});
+test('parallel selection excludes ambiguous JSON',async()=>{const r=await race({...request,mode:'parallel'},{env:{},fetcher:async(_,o)=>response(JSON.parse(o.body).model==='first'?'{"a":1,"a":2}':'{"a":3}')});assert.equal(r.provisionalTargetId,'b');assert.equal(r.review.candidates.length,1);});
+test('all duplicate-key answers leave no verified candidate',async()=>{const r=await race(request,{env:{},fetcher:async()=>response('{"a":1,"a":2}')});assert.equal(r.provisionalTargetId,null);assert.equal(r.verificationStatus,'no_complete_verified_candidate');assert.equal(r.review.candidates.length,0);});
+test('ordinary text remains eligible without an explicit JSON check',async()=>{const r=await race({...request,check:undefined},{env:{},fetcher:async()=>response('{"a":1,"a":2}')});assert.equal(r.provisionalTargetId,'a');});

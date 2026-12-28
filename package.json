@@ -1,20 +1,42 @@
 {
   "name": "sumai",
-  "version": "3.0.0",
-  "description": "SumAI — Gemini 2.5 Flash + GPT-4o + Ollama paralel model router",
+  "version": "4.0.0-rc103.1",
+  "description": "SumAI Web — RC103 motoruyla çoklu model yönlendirme, karşılaştırma ve doğrulama",
+  "private": true,
   "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "node --watch server.js",
+    "build": "node scripts/build.mjs",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "engine:check": "node scripts/engine-check.mjs",
+    "test": "node --test \"test/unit/*.test.mjs\" \"test/http/*.test.mjs\"",
+    "test:engine": "cd engine && node scripts/test-all.mjs",
+    "test:e2e": "node --test \"test/e2e/*.test.mjs\"",
+    "test:memory": "node --expose-gc test/memory/web-retention.mjs",
+    "audit:deps": "npm audit --audit-level=low",
+    "check": "npm run engine:check && npm run lint && npm run typecheck && npm test && npm run build"
   },
-  "type": "commonjs",
   "dependencies": {
-    "@google/generative-ai": "^0.24.1",
-    "cors": "^2.8.6",
     "dotenv": "^17.3.1",
-    "express": "^5.2.1",
-    "multer": "^1.4.5-lts.1",
-    "officeparser": "^6.0.7",
-    "openai": "^4.0.0"
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.0",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright": "^1.63.0",
+    "typescript": "^5.9.0"
   }
 }

@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {localSmoke} from '../scripts/quickstart.mjs';
+import {plan} from '../scripts/race.mjs';
+import {resourceCheck} from '../scripts/resource-check.mjs';
+const run=(name,args=[],input)=>spawnSync(process.execPath,[fileURLToPath(new URL('../scripts/'+name+'.mjs',import.meta.url)),...args],{input,encoding:'utf8',env:{},timeout:10000});
+test('quickstart creates one local-only bounded request',()=>{const q=localSmoke('llama3:8b',{});const p=plan(q,{});assert.equal(p.plannedCloudCalls,0);assert.equal(p.maxTokens,64);assert.equal(p.targets[0].provider,'ollama');assert.equal(p.targets.length,1);assert.equal(q.check.expected,42);});
+test('quickstart rejects invalid or secret model IDs',()=>{for(const m of ['','../x','https://bad model',undefined])assert.throws(()=>localSmoke(m,{}));assert.throws(()=>localSmoke('fixture-secret',{OPENAI_API_KEY:'secret'}),/credential_in_input/);});
+test('quickstart CLI emits request without invoking a provider',()=>{const r=run('quickstart',['--local','fixture']);assert.equal(r.status,0);assert.equal(JSON.parse(r.stdout).allowCloud,false);});
+test('quickstart CLI rejects unknown options and extra arguments',()=>{for(const args of [[],['--cloud','fixture'],['--local','fixture','extra']]){const r=run('quickstart',args);assert.equal(r.status,1);assert.equal(JSON.parse(r.stdout).error,'invalid_local_setup');}});
+for(const [name,args] of [['race',['--plan']],['judge',['--plan']],['combined',['--plan']]])test(name+' CLI rejects invalid UTF-8 before validation',()=>{const r=run(name,args,Buffer.from([123,34,120,34,58,34,255,34,125]));assert.equal(r.status,1);assert.equal(JSON.parse(r.stdout).error,'invalid_json_input');});
+test('resource fixture exercises six bounded candidates over repeated rounds',async()=>{const r=await resourceCheck();assert.equal(r.calls,120);assert.equal(r.rounds,20);assert.equal(r.peakConcurrent,2);assert.equal(r.responseCharacters,85000);assert.ok(r.p95Ms>=r.p50Ms);assert.ok(r.processPeakRssKiB>0);});

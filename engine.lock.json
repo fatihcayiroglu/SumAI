@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/fatihcayiroglu/SumAI-Agent-CI-rc12-test",
+  "branch": "sumai-agent-rc103-quality-cost-routing",
+  "commit": "b1e4fa29141bf8e2e9d446b4407b9078c49c1f3c",
+  "version": "1.0-rc103",
+  "files": 225,
+  "manifestSha256": "2b940614b97ce7a56f3e54f9f0f6aa25db3ff4d9b175eea51342d86f886c19db"
+}

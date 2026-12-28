@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {plan,race} from '../scripts/race.mjs';
+import {judge,judgePlan} from '../scripts/judge.mjs';
+import {acceptance,acceptancePlan} from '../scripts/acceptance.mjs';
+const env={OPENAI_API_KEY:'fixture-openai-secret',GROQ_API_KEY:'fixture-groq-secret'};
+const rate={inputUsdPerMillion:1,outputUsdPerMillion:1};
+const r=()=>({prompt:'42?',targets:[{id:'a',provider:'openai',model:'a'}],allowCloud:true,rates:{a:rate},estimatedBudgetUsd:1});
+const j=()=>({prompt:'42?',candidates:[{label:'R1',text:'42',provider:'openai',model:'a'},{label:'R2',text:'42',provider:'ollama',model:'b'}],judge:{provider:'groq',model:'c'},allowCloud:true,approveCandidateTransfer:true,rate,estimatedBudgetUsd:1});
+const a=()=>({provider:'openai',model:'a',allowCloud:true,rate,estimatedBudgetUsd:1});
+const error=code=>e=>e?.code===code;
+const noCall=async()=>assert.fail('unexpected dispatch');
+function getter(x,key,value){let reads=0;Object.defineProperty(x,key,{enumerable:true,configurable:true,get(){reads++;return typeof value==='function'?value(reads):value;}});return ()=>reads;}
+test('race rejects shifting prompt before credential check or dispatch',async()=>{const x=r(),reads=getter(x,'prompt',n=>n>4?env.OPENAI_API_KEY:'42?');await assert.rejects(race(x,{env,fetcher:noCall}),error('invalid_prompt'));assert.equal(reads(),0);});
+test('race rejects shifting target provider',async()=>{const x=r(),reads=getter(x.targets[0],'provider','openai');await assert.rejects(race(x,{env,fetcher:noCall}),error('invalid_providers'));assert.equal(reads(),0);});
+test('race rejects dynamic model name',()=>{const x=r(),reads=getter(x.targets[0],'model','a');assert.throws(()=>plan(x,env),error('invalid_providers'));assert.equal(reads(),0);});
+test('race rejects dynamic token limit',()=>{const x=r(),reads=getter(x,'maxTokens',1);assert.throws(()=>plan(x,env),error('invalid_limits'));assert.equal(reads(),0);});
+test('race rejects dynamic budget',()=>{const x=r(),reads=getter(x,'estimatedBudgetUsd',1);assert.throws(()=>plan(x,env),error('invalid_budget'));assert.equal(reads(),0);});
+test('race rejects hidden prompt',()=>{const x=r();Object.defineProperty(x,'prompt',{enumerable:false});assert.throws(()=>plan(x,env),error('invalid_prompt'));});
+test('race rejects inherited target identity',()=>{const x=r();x.targets=[Object.create(x.targets[0])];assert.throws(()=>plan(x,env),error('invalid_providers'));});
+test('race rejects dynamic verification reference',()=>{const x=r();x.check={kind:'number',expected:42};const reads=getter(x.check,'expected',42);assert.throws(()=>plan(x,env),error('invalid_check'));assert.equal(reads(),0);});
+test('judge rejects dynamic candidate text before transfer',async()=>{const x=j(),reads=getter(x.candidates[0],'text','42');await assert.rejects(judge(x,{env,fetcher:noCall}),error('invalid_judge_candidates'));assert.equal(reads(),0);});
+test('judge rejects dynamic destination provider',()=>{const x=j(),reads=getter(x.judge,'provider','groq');assert.throws(()=>judgePlan(x,env),error('invalid_judge_input'));assert.equal(reads(),0);});
+test('acceptance rejects dynamic provider before execution',async()=>{const x=a(),reads=getter(x,'provider','openai');await assert.rejects(acceptance(x,{env,execute:true,fetcher:noCall}),error('invalid_acceptance_input'));assert.equal(reads(),0);});
+test('acceptance rejects dynamic rate before plan',()=>{const x=a();x.rate={...rate};const reads=getter(x.rate,'outputUsdPerMillion',1);assert.throws(()=>acceptancePlan(x,env),error('invalid_rates'));assert.equal(reads(),0);});
+test('ordinary and null prototype requests still work',()=>{assert.equal(plan(Object.assign(Object.create(null),r()),env).status,'planned');assert.equal(judgePlan(j(),env).status,'planned');assert.equal(acceptancePlan(a(),env).status,'planned');});

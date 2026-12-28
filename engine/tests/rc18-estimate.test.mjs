@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sumEstimates} from '../scripts/estimate.mjs';
+import {plan,race} from '../scripts/race.mjs';
+import {combinedPlan,combinedReview} from '../scripts/combined.mjs';
+import {batchPlan} from '../scripts/acceptance-batch.mjs';
+const env={OPENAI_API_KEY:'fixture-openai-secret',GROQ_API_KEY:'fixture-groq-secret',ANTHROPIC_API_KEY:'fixture-anthropic-secret'};
+const rate=(n)=>({inputUsdPerMillion:0,outputUsdPerMillion:n*10000});
+const request=(b,cap)=>({prompt:'fixture question',targets:[{id:'a',provider:'openai',model:'fixture-a'},{id:'b',provider:'groq',model:'fixture-b'}],allowCloud:true,maxTokens:10,rates:{a:rate(1),b:rate(b)},estimatedBudgetUsd:cap});
+for(const [name,values,cap,want] of [['equal', [0.1,0.2],0.3,false],['rounded down',[0.1,0.7],0.7999999999999999,true],['zero',[0,0],0,false],['subnormal',[1e-323,5e-324],1e-323,true],['scientific',[1e-7,2e-7],3e-7,false],['hidden below display precision',[1,1e-20],1,true]])test('canonical sum '+name,()=>assert.equal(sumEstimates(values,cap).exceeds,want));
+for(const value of [NaN,Infinity,-1,'1'])test('invalid estimate '+String(value),()=>assert.throws(()=>sumEstimates([value]),/invalid_estimate/));
+test('race accepts exact decimal budget boundary',()=>assert.equal(plan(request(2,.3),env).plannedEstimatedUsd,.3));
+test('race rejects rounded-down sum before dispatch',async()=>{await assert.rejects(race(request(7,.7999999999999999),{env,fetcher:async()=>assert.fail('must not call')}),/estimated_budget_exceeded/);});
+const combined=(cap)=>({raceRequest:request(2,.3),judgeRequest:{prompt:'fixture question',candidates:[{label:'R1',provider:'openai',model:'fixture-a',text:'one'},{label:'R2',provider:'groq',model:'fixture-b',text:'two'}],judge:{provider:'anthropic',model:'fixture-c'},approveCandidateTransfer:true,allowCloud:true,maxTokens:10,rate:rate(3),estimatedBudgetUsd:.3},limits:{maxCalls:3,maxCloudCalls:3,maxOutputTokens:30,estimatedBudgetUsd:cap}});
+test('combined accepts exact boundary for all individual targets',()=>assert.equal(combinedPlan(combined(.6),env).reservation.estimatedUsd,.6));
+test('combined rejects lower budget before judge dispatch',async()=>{await assert.rejects(combinedReview(combined(.5999999999999999),{env,fetcher:async()=>assert.fail('must not call')}),/combined_budget_exceeded/);});
+test('batch uses same canonical decimal boundary',()=>{const targets=[{provider:'openai',model:'fixture-a',allowCloud:true,maxTokens:10,rate:rate(1),estimatedBudgetUsd:.1},{provider:'groq',model:'fixture-b',allowCloud:true,maxTokens:10,rate:rate(2),estimatedBudgetUsd:.2}];assert.equal(batchPlan({targets,allowCloud:true,maxCalls:2,maxCloudCalls:2,estimatedBudgetUsd:.3},env).reservation.estimatedUsd,.3);});

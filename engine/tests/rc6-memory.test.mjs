@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {similarityMatrix, characterCount} from '../scripts/verify.mjs';
+import {race} from '../scripts/race.mjs';
+// Independent reference implementation, matching the documented limits.
+const refTokens=s=>new Set((s.slice(0,24000).normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).slice(0,4000));
+function reference(texts){return texts.map((s,i)=>texts.flatMap((t,j)=>{if(i===j)return [];const a=refTokens(s),b=refTokens(t),u=new Set([...a,...b]).size;return [{candidateId:`C${j+1}`,tokenJaccard:u?Math.round([...a].filter(v=>b.has(v)).length/u*1000)/1000:null}];}));}
+for(const [name,texts] of [
+ ['empty candidates',[]],['single candidate',['alpha']],['zero-token and empty-union cases',['!!!','🦊','hello']],['Unicode normalization',['ＡＢＣ Türkiye café','abc Türkiye cafe\u0301','Türkiye']],['six candidates preserve ordering',['a b c','b c d','a b','d e','a','e']],['bounded token prefix',[('word '.repeat(4000))+'tail','tail','word']],['bounded character prefix',['a'.repeat(24000)+' hidden','hidden','a'.repeat(24000)]],['large unique sets',[Array.from({length:4000},(_,i)=>'x'+i).join(' '),Array.from({length:4000},(_,i)=>'x'+(i+2000)).join(' ')]]])test('matrix matches reference: '+name,()=>assert.deepEqual(similarityMatrix(texts.map(text=>({text}))),reference(texts)));
+test('character count matches code-point expansion for surrogate pairs and lone surrogates',()=>{for(const s of ['','abc','😀a𐍈','e\u0301','\ud800x\udc00','🦊'.repeat(49000)])assert.equal(characterCount(s),[...s].length);});
+test('race diagnostics preserve candidate order and exact whitespace-trimmed matches',async()=>{const texts=[' a b ','a b','a c','🦊'];const targets=texts.map((_,i)=>({id:'m'+i,provider:'ollama',model:'fixture-'+i}));const out=await race({prompt:'test',targets},{env:{},fetcher:async(_u,o)=>Response.json({done:true,done_reason:'stop',message:{content:texts[Number(JSON.parse(o.body).model.slice(-1))]}})});assert.deepEqual(out.diagnostics.map(x=>x.lexicalSimilarity),reference(texts));assert.deepEqual(out.diagnostics.map(x=>x.exactMatchWith),[['C2'],['C1'],[],[]]);assert.deepEqual(out.diagnostics.map(x=>x.characters),texts.map(s=>[...s].length));});

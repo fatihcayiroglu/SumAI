@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {parseStrictJson} from '../scripts/strict-json.mjs';
+import {race} from '../scripts/race.mjs';
+import {judge} from '../scripts/judge.mjs';
+for(const raw of ['{"a":1,"a":2}','{"a":1,"\\u0061":2}','{"x":[{"a":1,"a":2}]}','{"__proto__":1,"__proto__":2}','{"":1,"":2}','{"😃":1,"\\ud83d\\ude03":2}'])test('reject ambiguous key '+raw,()=>assert.throws(()=>parseStrictJson(raw),/duplicate_json_key/));
+for(const raw of ['{"a":1,"b":{"a":2}}','[{"a":1},{"a":2}]','{"a":"{\\"a\\":1}","b":"a"}','{"a":1,"A":2}','null','[1,true,"x"]'])test('accept distinct JSON '+raw,()=>assert.deepEqual(parseStrictJson(raw),JSON.parse(raw)));
+test('handles deeply nested valid input without recursion',()=>assert.ok(Array.isArray(parseStrictJson('['.repeat(10000)+'0'+']'.repeat(10000)))));
+test('invalid JSON stays invalid',()=>assert.throws(()=>parseStrictJson('{"a":1,}'),SyntaxError));
+const req={prompt:'Return only 42',targets:[{id:'local',provider:'ollama',model:'fixture'}],allowCloud:false};
+test('duplicate response fields cannot turn incomplete response into winner',async()=>{const r=await race(req,{env:{},fetcher:async()=>new Response('{"done":false,"done":true,"done_reason":"stop","message":{"content":"42"}}')});assert.equal(r.provisionalTargetId,null);assert.equal(r.results[0].error,'invalid_json');});
+test('duplicate verdict field cannot select an advisory winner',async()=>{const x={prompt:'Question',candidates:[{label:'R1',text:'One',provider:'openai',model:'a'},{label:'R2',text:'Two',provider:'anthropic',model:'b'}],judge:{provider:'ollama',model:'fixture'},approveCandidateTransfer:true};const r=await judge(x,{env:{},fetcher:async()=>new Response(JSON.stringify({done:true,done_reason:'stop',message:{content:'{"preferredLabel":null,"preferredLabel":"R1","rationale":"Evidence","synthesis":"Answer"}'}}))});assert.equal(r.status,'no_verdict');assert.equal(r.reason,'invalid_verdict_schema');});
+for(const name of ['race','judge','combined','acceptance','accuracy-profile','benchmark','evaluate','history'])test(name+' CLI rejects duplicate fields before execution',()=>{const script=fileURLToPath(new URL('../scripts/'+name+'.mjs',import.meta.url));const args=['race','judge','combined','acceptance'].includes(name)?['--plan']:[];const r=spawnSync(process.execPath,[script,...args],{input:'{"allowCloud":false,"allowCloud":true}',encoding:'utf8',timeout:5000,env:{}});assert.equal(r.status,1,r.stderr);assert.equal(JSON.parse(r.stdout).status,'error');if(args.length)assert.equal(JSON.parse(r.stdout).error,'invalid_json_input');});
+for(const [name,valid] of [['race',req],['acceptance',{provider:'ollama',model:'fixture',allowCloud:false}]])test(name+' rejects duplicate consent even when final parsed value would pass planning',()=>{const script=fileURLToPath(new URL('../scripts/'+name+'.mjs',import.meta.url));const raw=JSON.stringify(valid);const run=input=>spawnSync(process.execPath,[script,'--plan'],{input,encoding:'utf8',timeout:5000,env:{}});assert.equal(run(raw).status,0);const result=run('{"allowCloud":true,'+raw.slice(1));assert.equal(result.status,1);assert.equal(JSON.parse(result.stdout).error,'invalid_json_input');});

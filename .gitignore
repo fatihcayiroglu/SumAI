@@ -4,3 +4,5 @@ uploads/
 userdata.json
 *.log
 .DS_Store
+data/
+dist/
